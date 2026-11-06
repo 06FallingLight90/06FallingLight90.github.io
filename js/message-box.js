@@ -2,61 +2,8 @@
 
 //=======================数据部分================================
 
-//背景图片与对应消息
-const backgrounds = [
-  {
-    url: './images/background/library-lwz.jpg',
-    message: '李文正图书馆，乃是东南大学的主馆。'
-  },
-  {
-    url: './images/background/forbidden-city.jpg',
-    message: '受命于天，既寿永昌！！--摄于北京'
-  },
-  {
-    url: './images/background/auditorium.jpg',
-    message: '中央大道的梧桐发枯，那是又过去了一年。'
-  },
-  {
-    url: './images/background/confucius-temple.jpg',
-    message: '秦淮灯月，尚可得乎？--摄于南京'
-  },
-  {
-    url: './images/background/canal-museum.jpg',
-    message: '若无水殿龙舟事--摄于扬州'
-  },
-  {
-    url: './images/background/jinshan-temple.jpg',
-    message: '金山亦绝矣--摄于镇江'
-  },
-  {
-    url: './images/background/xian-sunset.jpg',
-    message: '西风残照，汉家陵阙--摄于西安'
-  },
-  {
-    url: './images/background/chongqing-hyd.jpg',
-    message: '冷色调的江与山之城--摄于重庆'
-  },
-  {
-    url: './images/background/luoyang.jpg',
-    message: '条件艰难的神京车轨--摄于洛阳'
-  },
-  {
-    url: './images/background/fdlz.jpg',
-    message: '记得十月要来文科楼ww'
-  },
-  {
-    url: './images/background/autumnsky.jpg',
-    message: '"我已经恋上南京的天空了"'
-  },
-  {
-    url: './images/background/fumo-satori.jpg',
-    message: '想起「盛开郁金香」'
-  },
-  {
-    url: './images/background/rocokingdom.jpg',
-    message: '我对万物的热情始终没有褪色，很好'
-  }
-];
+//背景图与对应消息的唯一数据源在 js/backgrounds.js（window.__bgData），此处仅引用
+const backgrounds = window.__bgData || [];
 
 // 后续随机消息池
 const randomMessages = [
@@ -86,14 +33,29 @@ const messageText = document.getElementById('messageText');
 
 /**
  * 设置随机背景图（打开时调用）
+ * 优先复用 main-page.html head 内联脚本已预加载的背景（window.__bg），
+ * 避免二次随机导致预加载失效；脚本未执行时现场随机兜底。
  */
 function setRandomBackground() {
-  // 随机选一个背景
-  const randomIndex = Math.floor(Math.random() * backgrounds.length);
+  let randomIndex;
+  let url;
+
+  if (window.__bg && Number.isInteger(window.__bg.index)) {
+    randomIndex = window.__bg.index;
+    url = window.__bg.url;
+  } else if (backgrounds.length > 0) {
+    randomIndex = Math.floor(Math.random() * backgrounds.length);
+    const w = window.matchMedia('(max-width: 768px)').matches ? 1080 : 1920;
+    url = `./images/background/webp/${backgrounds[randomIndex].file}-${w}.webp`;
+  } else {
+    // js/backgrounds.js 未加载成功时放弃设背景，保证消息功能不受影响
+    return null;
+  }
+
   const selected = backgrounds[randomIndex];
 
   // 设置背景图
-  body.style.backgroundImage = `url('${selected.url}')`;
+  body.style.backgroundImage = `url('${url}')`;
 
 
   console.log('已选择背景:', selected.message);
@@ -141,9 +103,11 @@ window.addEventListener('load', () => {
   const selectedBg = setRandomBackground();
 
   // 延迟一点显示对应对话框
-  setTimeout(() => {
-    showMessage(selectedBg.message);
-  }, 1000);
+  if (selectedBg) {
+    setTimeout(() => {
+      showMessage(selectedBg.message);
+    }, 1000);
+  }
 
   // 后续随机播放（15秒间隔）
   setInterval(async () => {
